@@ -412,7 +412,7 @@ def test_b16_5_a_due_soon_walk_moves_to_the_next_task_after_a_snooze():
 
     assert coord.store.calls == [("snooze", "t1")]
     payload = _last_payload(hass)
-    actions = [a["action"] for a in payload["data"]["actions"]]
+    actions = [a["action"] for a in payload["data"]["actions"] if "uri" not in a]
     assert actions and all("::t2::" in a for a in actions)
 
 

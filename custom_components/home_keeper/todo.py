@@ -13,6 +13,8 @@ it is armed again.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from homeassistant.components.todo import (
     TodoItem,
     TodoItemStatus,
@@ -74,9 +76,15 @@ class HomeKeeperTodoListEntity(
 
     @property
     def todo_items(self) -> list[TodoItem]:
-        """Return one item per enabled, non-dormant task, dated by next_due."""
+        """Return one item per enabled, non-dormant task, soonest ``next_due`` first."""
         items: list[TodoItem] = []
-        for task in self.coordinator.data.values():
+        # The entity's order is the order a client with no sort of its own shows, such
+        # as the Android to-do widget. A task with no date goes last.
+        undated = datetime.max.replace(tzinfo=UTC)
+        for task in sorted(
+            self.coordinator.data.values(),
+            key=lambda t: stored_moment(t.get("next_due")) or undated,
+        ):
             if not task.get("enabled", True):
                 continue
             due_iso = task.get("next_due")

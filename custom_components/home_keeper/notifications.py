@@ -787,8 +787,9 @@ def _action_button(
     if verb == ACTION_SKIP:
         return {"action": action_id, "title": _t(lang, "action_skip")}
     # open — a URI deep-link into the panel (handled client-side, no callback).
+    # The Android companion app opens ``uri`` only when the action is ``URI``.
     return {
-        "action": action_id,
+        "action": "URI",
         "title": _t(lang, "action_open"),
         "uri": _open_uri(task),
     }

@@ -574,3 +574,14 @@ def test_a_due_outside_the_window_is_listed_with_no_date(due) -> None:
     (item,) = entity.todo_items
     assert item.uid == "far"
     assert item.due is None
+
+
+def test_items_are_ordered_by_due_moment():
+    # The Android to-do widget has no sort of its own: it shows this order.
+    entity, _, _ = _entity(
+        _task("late", "fixed", next_due="2026-03-01T10:00:00+00:00"),
+        _task("never", "use"),
+        _task("evening", "fixed", next_due="2026-01-02T18:00:00+00:00"),
+        _task("morning", "fixed", next_due="2026-01-02T19:00:00+02:00"),
+    )
+    assert [i.uid for i in entity.todo_items] == ["morning", "evening", "late", "never"]

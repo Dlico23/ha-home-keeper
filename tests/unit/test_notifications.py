@@ -515,7 +515,11 @@ def test_build_notification_offers_only_snooze_and_open_on_a_blocked_task():
     }
     notif = n.normalize_notification({"id": "n1", "actions": ALL_VERBS})
     payload = n.build_notification(task, notification=notif, now=now, lang="en")
-    verbs = [n.decode_action(a["action"])[0] for a in payload["data"]["actions"]]
+    # "Open" is the companion app's own ``URI`` action, so it carries no verb of ours.
+    verbs = [
+        "open" if a["action"] == "URI" else n.decode_action(a["action"])[0]
+        for a in payload["data"]["actions"]
+    ]
     assert verbs == ["snooze", "open"]
 
 
@@ -544,9 +548,11 @@ def test_build_notification_walk_actions_and_tag():
         "home_keeper::complete::t1::n1::2026-06-10T00:00:00-04:00"
     )
     assert actions[2]["uri"] == "/home-keeper/tasks/t1"
-    # Every button carries the task's next_due, so a tap on any of them can be checked
-    # for freshness — not just "Mark done".
-    assert all(a["action"].endswith(f"::{n.due_token(t)}") for a in actions)
+    # The Android companion app opens a button's `uri` only when the action is `URI`.
+    assert actions[2]["action"] == "URI"
+    # Every button that calls back carries the task's next_due, so a tap on any of
+    # them can be checked for freshness — not just "Mark done".
+    assert all(a["action"].endswith(f"::{n.due_token(t)}") for a in actions[:2])
     # The companion app stacks a channel's notifications by `group`, so the exact
     # string is a payload contract, not decoration.
     assert payload["data"]["group"] == "home_keeper"
@@ -1006,7 +1012,7 @@ def test_action_titles_translate_by_lang():
     # companion app echoes back whatever sits under "action", so a mistyped key on any
     # one of them ships a button that does nothing.
     assert [a["action"] for a in actions] == [
-        n.encode_action(verb, "t1", "n1", n.due_token(t))
+        "URI" if verb == "open" else n.encode_action(verb, "t1", "n1", n.due_token(t))
         for verb in ("complete", "snooze", "skip", "open")
     ]
 
